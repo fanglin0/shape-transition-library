@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>morph demo</title>
+  <script src="src/morph.js"></script>
+</head>
+<body>
+  <canvas id="specific" width="400" height="300" style="display:block;margin:10px auto;"></canvas>
+  <canvas id="random" width="400" height="300" style="display:block;margin:10px auto;"></canvas>
+
+  <script src="src/morph.js"></script>
+  <script>
+    morph({
+      target: document.getElementById('specific'),
+      from: 'circle',
+      to: 'triangle',
+      colors: ['#26ccff', '#ff5e7e', '#88ff5a'],
+      size: [40, 60],
+      speed: [50, 6],
+      count: 1
+    });
+
+    // morph.random({
+    //   target: document.getElementById('random')
+    // });
+  </script>
+</body>
+</html>

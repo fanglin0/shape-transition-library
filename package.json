@@ -1,0 +1,14 @@
+{
+  "name": "canvas-morph",
+  "version": "1.0.0",
+  "description": "lightweight shape-transition animations (circle, square, triangle) in the browser",
+  "main": "src/morph.js",
+  "license": "ISC",
+  "keywords": [
+    "canvas",
+    "morph",
+    "animation",
+    "shapes",
+    "transition"
+  ]
+}
