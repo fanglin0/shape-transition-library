@@ -17,6 +17,7 @@
   var randomMovementEl = document.getElementById('randomMovement');
   var multiplyEl = document.getElementById('multiply');
   var randomizeEl = document.getElementById('randomize');
+  var autoRandomizeEl = document.getElementById('autoRandomize');
 
   // Populate the shape dropdowns from the library.
   morph.shapes.forEach(function (shape) {
@@ -105,7 +106,7 @@
     return Math.round(min + Math.random() * (max - min));
   }
 
-  randomizeEl.addEventListener('click', function () {
+  function applyRandom() {
     var size = [randomRange(10, 90), randomRange(100, 200)].sort(function (a, b) { return a - b; });
     var speed = [randomRange(0, 5), randomRange(6, 20)].sort(function (a, b) { return a - b; });
     var duration = [randomRange(100, 800), randomRange(900, 2000)].sort(function (a, b) { return a - b; });
@@ -123,14 +124,40 @@
     });
 
     applyControls();
-  });
+  }
 
-  // Every control change manipulates the animation live.
-  [
+  randomizeEl.addEventListener('click', applyRandom);
+
+  // Toggle: ON -> continuously randomize every value (panel ignored).
+  // OFF -> stop randomizing and let the panel values take effect.
+  var autoMode = false;
+  var autoTimer = null;
+  var controlInputs = [
     fromEl, toEl, colorEl, targetColorEl,
     sizeMinEl, sizeMaxEl, speedMinEl, speedMaxEl,
     durationMinEl, durationMaxEl, countEl, randomMovementEl
-  ].forEach(function (el) {
+  ];
+
+  function setAutoMode(on) {
+    autoMode = on;
+    autoRandomizeEl.textContent = 'Auto-randomize: ' + (on ? 'ON' : 'OFF');
+    autoRandomizeEl.classList.toggle('active', on);
+    controlInputs.forEach(function (el) { el.disabled = on; });
+    if (on) {
+      if (!autoTimer) autoTimer = setInterval(applyRandom, 400);
+    } else {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      applyControls();
+    }
+  }
+
+  autoRandomizeEl.addEventListener('click', function () {
+    setAutoMode(!autoMode);
+  });
+
+  // Every control change manipulates the animation live.
+  controlInputs.forEach(function (el) {
     el.addEventListener('input', applyControls);
     el.addEventListener('change', applyControls);
   });
