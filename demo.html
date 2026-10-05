@@ -3,30 +3,77 @@
 <head>
   <meta charset="utf-8">
   <title>morph demo</title>
-  <script src="src/morph.js"></script>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <canvas id="specific" width="400" height="300" style="display:block;margin:10px auto;"></canvas>
-  <canvas id="random" width="400" height="300" style="display:block;margin:10px auto;"></canvas>
+  <h1>morph demo</h1>
+
+  <canvas id="demo" width="640" height="360"></canvas>
+
+  <section class="panel">
+    <h2>Controls</h2>
+
+    <div class="row">
+      <label>From
+        <select id="from"></select>
+      </label>
+      <label>To
+        <select id="to"></select>
+      </label>
+    </div>
+
+    <div class="row">
+      <label>Color
+        <input type="color" id="color">
+      </label>
+      <label>Target color
+        <input type="color" id="targetColor">
+      </label>
+    </div>
+
+    <div class="row">
+      <label>Size min
+        <input type="number" id="sizeMin" min="1" max="300" step="1">
+      </label>
+      <label>Size max
+        <input type="number" id="sizeMax" min="1" max="300" step="1">
+      </label>
+    </div>
+
+    <div class="row">
+      <label>Speed min
+        <input type="number" id="speedMin" min="0" max="50" step="0.1">
+      </label>
+      <label>Speed max
+        <input type="number" id="speedMax" min="0" max="50" step="0.1">
+      </label>
+    </div>
+
+    <div class="row">
+      <label>Duration min
+        <input type="number" id="durationMin" min="50" max="10000" step="50">
+      </label>
+      <label>Duration max
+        <input type="number" id="durationMax" min="50" max="10000" step="50">
+      </label>
+    </div>
+
+    <div class="row">
+      <label>Count
+        <input type="number" id="count" min="1" max="50" step="1">
+      </label>
+      <label class="check">
+        <input type="checkbox" id="randomMovement"> Random movement
+      </label>
+    </div>
+
+    <div class="row actions">
+      <button id="multiply" type="button">Multiply ×2</button>
+      <button id="randomize" type="button">Randomize</button>
+    </div>
+  </section>
 
   <script src="src/morph.js"></script>
-  <script>
-    morph({
-      target: document.getElementById('specific'),
-      from: 'circle',
-      to: 'triangle',
-      colors: ['#26ccff', '#ff5e7e', '#88ff5a'],
-      size: [40, 60],
-      speed: [50, 6],
-      count: 1
-    });
-
-    // morph.random({
-    //   target: document.getElementById('random')
-    // });
-    // split, merging, support rnadmoize
-    // user should be confused if its multiple or singular object
-    // they should be weird mergy shapes that q ue3stions relaity i g8ess wtf
-  </script>
+  <script src="script.js"></script>
 </body>
 </html>

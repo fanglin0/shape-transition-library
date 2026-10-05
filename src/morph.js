@@ -79,59 +79,112 @@
     if (!options.target) fit(c);
     var context = c.getContext('2d');
 
-    var from = options.from || pick(SHAPES);
-    var to = options.to || pick(SHAPES);
-    var colors = options.colors || COLORS;
-
-    var sizeRange = range(options.size, [15, 70]);
-    var speedRange = range(options.speed, [0.5, 2.5]);
-    var durationRange = range(options.duration, [500, 1200]);
-    var xRange = range(options.x, [0, c.width]);
-    var yRange = range(options.y, [0, c.height]);
-    var count = options.count || 20;
-    var randomMovement = !!options.randomMovement;
-
-    var sizeMid = (sizeRange[0] + sizeRange[1]) / 2;
-    var sizeAmp = (sizeRange[1] - sizeRange[0]) / 2;
-    var speedMid = (speedRange[0] + speedRange[1]) / 2;
-    var speedAmp = (speedRange[1] - speedRange[0]) / 2;
+    // Live state — everything the frame loop reads comes from here,
+    // so the animation can be mutated on the fly.
+    var state = {
+      from: options.from || pick(SHAPES),
+      to: options.to || pick(SHAPES),
+      colors: options.colors || COLORS,
+      color: options.color,
+      targetColor: options.targetColor,
+      sizeRange: range(options.size, [15, 70]),
+      speedRange: range(options.speed, [0.5, 2.5]),
+      durationRange: range(options.duration, [500, 1200]),
+      xRange: range(options.x, [0, c.width]),
+      yRange: range(options.y, [0, c.height]),
+      count: options.count || 20,
+      randomMovement: !!options.randomMovement
+    };
 
     var particles = [];
-    for (var i = 0; i < count; i++) {
-      var fromColor, toColor;
-      if (options.color && options.targetColor) {
-        fromColor = options.color;
-        toColor = options.targetColor;
-      } else if (options.color) {
-        fromColor = options.color;
-        toColor = pick(colors);
-      } else if (options.targetColor) {
-        fromColor = pick(colors);
-        toColor = options.targetColor;
-      } else {
-        fromColor = pick(colors);
-        do { toColor = pick(colors); } while (toColor === fromColor);
-      }
+    var running = true;
+    var rafId = null;
 
-      particles.push({
-        x: rand(xRange[0], xRange[1]),
-        y: rand(yRange[0], yRange[1]),
-        dir: rand(0, TAU),
+    function pickColors() {
+      var colors = state.colors || COLORS;
+      var fc, tc;
+      if (state.color && state.targetColor) {
+        fc = state.color; tc = state.targetColor;
+      } else if (state.color) {
+        fc = state.color; tc = pick(colors);
+      } else if (state.targetColor) {
+        fc = pick(colors); tc = state.targetColor;
+      } else {
+        fc = pick(colors);
+        do { tc = pick(colors); } while (tc === fc);
+      }
+      return [fc, tc];
+    }
+
+    function makeParticle(fromParent) {
+      var parent = null;
+      if (fromParent && particles.length) parent = particles[(Math.random() * particles.length) | 0];
+      var pair = pickColors();
+      return {
+        x: parent ? parent.x + rand(-8, 8) : rand(state.xRange[0], state.xRange[1]),
+        y: parent ? parent.y + rand(-8, 8) : rand(state.yRange[0], state.yRange[1]),
+        dir: parent ? parent.dir + rand(-0.9, 0.9) : rand(0, TAU),
         sizePhase: rand(0, TAU),
         sizeRate: rand(0.002, 0.006),
         speedPhase: rand(0, TAU),
         speedRate: rand(0.002, 0.006),
-        from: from,
-        to: to,
-        colorFrom: hexToRgb(fromColor),
-        colorTo: hexToRgb(toColor),
-        duration: rand(durationRange[0], durationRange[1]),
-        start: performance.now()
-      });
+        from: state.from,
+        to: state.to,
+        duration: rand(state.durationRange[0], state.durationRange[1]),
+        start: performance.now(),
+        colorFrom: hexToRgb(pair[0]),
+        colorTo: hexToRgb(pair[1])
+      };
     }
 
+    // Split / merge: grow or shrink the particle list. New particles
+    // spawn right next to an existing one so it looks like the shape
+    // is multiplying.
+    function setCount(n) {
+      n = Math.max(0, Math.round(+n || 0));
+      while (particles.length < n) particles.push(makeParticle(true));
+      if (n < particles.length) particles.length = n;
+      state.count = n;
+    }
+
+    function update(opts) {
+      if (!opts) return;
+      if (opts.from !== undefined) state.from = opts.from;
+      if (opts.to !== undefined) state.to = opts.to;
+      if (opts.colors !== undefined) state.colors = opts.colors;
+      if (opts.color !== undefined) state.color = opts.color;
+      if (opts.targetColor !== undefined) state.targetColor = opts.targetColor;
+      if (opts.size !== undefined) state.sizeRange = range(opts.size, [15, 70]);
+      if (opts.speed !== undefined) state.speedRange = range(opts.speed, [0.5, 2.5]);
+      if (opts.duration !== undefined) state.durationRange = range(opts.duration, [500, 1200]);
+      if (opts.x !== undefined) state.xRange = range(opts.x, [0, c.width]);
+      if (opts.y !== undefined) state.yRange = range(opts.y, [0, c.height]);
+      if (opts.randomMovement !== undefined) state.randomMovement = !!opts.randomMovement;
+      if (opts.count !== undefined) setCount(opts.count);
+
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        if (opts.from !== undefined) p.from = state.from;
+        if (opts.to !== undefined) p.to = state.to;
+        if (opts.color !== undefined || opts.targetColor !== undefined || opts.colors !== undefined) {
+          var pair = pickColors();
+          p.colorFrom = hexToRgb(pair[0]);
+          p.colorTo = hexToRgb(pair[1]);
+        }
+      }
+    }
+
+    setCount(state.count);
+
     function frame(now) {
+      if (!running) return;
       context.clearRect(0, 0, c.width, c.height);
+
+      var sizeMid = (state.sizeRange[0] + state.sizeRange[1]) / 2;
+      var sizeAmp = (state.sizeRange[1] - state.sizeRange[0]) / 2;
+      var speedMid = (state.speedRange[0] + state.speedRange[1]) / 2;
+      var speedAmp = (state.speedRange[1] - state.speedRange[0]) / 2;
+
       for (var j = 0; j < particles.length; j++) {
         var p = particles[j];
 
@@ -139,7 +192,7 @@
         var speed = speedMid + speedAmp * Math.sin(p.speedPhase + now * p.speedRate);
         if (speed < 0) speed = 0;
 
-        if (randomMovement) p.dir += rand(-0.2, 0.2);
+        if (state.randomMovement) p.dir += rand(-0.2, 0.2);
 
         p.x += Math.cos(p.dir) * speed;
         p.y += Math.sin(p.dir) * speed;
@@ -164,10 +217,20 @@
 
         draw(context, p.x, p.y, size, p.from, p.to, e, cr, cg, cb);
       }
-      requestAnimationFrame(frame);
+      rafId = requestAnimationFrame(frame);
     }
 
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
+
+    return {
+      update: update,
+      setCount: setCount,
+      count: function () { return particles.length; },
+      destroy: function () {
+        running = false;
+        if (rafId) cancelAnimationFrame(rafId);
+      }
+    };
   }
 
   morph.random = function (options) {
@@ -182,6 +245,7 @@
   };
 
   morph.shapes = SHAPES;
+  morph.colors = COLORS;
 
   return morph;
 });
