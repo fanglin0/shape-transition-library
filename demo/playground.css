@@ -1,0 +1,104 @@
+body.playground { overflow: hidden; }
+
+.playground #stage {
+  position: fixed;
+  inset: 0 340px 0 0;
+}
+
+.controls {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 340px;
+  overflow-y: auto;
+  padding: 24px 24px 32px;
+  border-left: 1px solid var(--rule);
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.controls header { margin-bottom: 18px; }
+.controls .wordmark { font-family: var(--serif); }
+.controls .wordmark a { color: inherit; text-decoration: none; }
+
+.controls fieldset {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.controls legend {
+  padding: 0 0 4px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1rem;
+}
+
+.controls label {
+  display: block;
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+
+.controls label[hidden] { display: none; }
+.controls label.check { display: flex; align-items: center; gap: 6px; }
+.controls output { float: right; color: var(--ink); }
+
+.controls input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  accent-color: var(--ink);
+}
+
+.controls select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 3px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+
+.glyphs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px 8px;
+}
+
+.glyphs label { margin: 0; display: flex; align-items: center; gap: 5px; color: var(--ink); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 14px;
+}
+
+.actions button {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  padding: 5px 9px;
+  border: 1px solid var(--rule);
+}
+
+.actions button:hover, .actions button[aria-pressed="true"] { border-color: var(--ink); }
+
+.code {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  body.playground { overflow: auto; }
+  .playground #stage { position: relative; inset: auto; height: 55svh; }
+  .controls { position: static; width: auto; border-left: 0; border-top: 1px solid var(--rule); }
+}

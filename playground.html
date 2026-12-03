@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gestalt-morph playground</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="demo/demo.css">
+  <link rel="stylesheet" href="demo/playground.css">
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('gestalt-theme'); } catch (e) {}
+      var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
+</head>
+<body class="playground">
+  <div id="stage" aria-hidden="true"></div>
+
+  <aside class="controls">
+    <header>
+      <p class="wordmark"><a href="demo.html">Gestalt</a></p>
+      <p class="subtitle">playground</p>
+    </header>
+
+    <fieldset>
+      <legend>Whole</legend>
+      <label>Formation <select id="formation"></select></label>
+      <label data-for="outline fill">Shape <select id="shape"></select></label>
+      <label data-for="outline">Gaps <output></output><input type="range" id="gaps" min="0" max="8" step="1" value="3"></label>
+      <label data-for="fill" class="check"><input type="checkbox" id="invert"> Invert (fill the ground)</label>
+      <label data-for="clusters">Groups <output></output><input type="range" id="groups" min="1" max="6" step="1" value="3"></label>
+      <label data-for="grid">Pattern
+        <select id="pattern">
+          <option>none</option><option>columns</option><option>rows</option>
+          <option>checker</option><option>diagonal</option><option>rings</option>
+        </select>
+      </label>
+      <label data-for="fate">Shared motion <output></output><input type="range" id="amplitude" min="0" max="0.3" step="0.01" value="0.12"></label>
+      <label>Figure behind <select id="figure"><option value="">none</option></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Parts</legend>
+      <div class="glyphs" id="glyphs"></div>
+      <label>Count <output></output><input type="range" id="count" min="1" max="400" step="1" value="60"></label>
+      <label class="check"><input type="checkbox" id="autosize"> Size from spacing</label>
+      <label>Size <output></output><input type="range" id="size" min="2" max="80" step="1" value="22"></label>
+      <label>Style <select id="style"><option>fill</option><option>stroke</option></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Time</legend>
+      <label>Speed <output></output><input type="range" id="speed" min="0" max="4" step="0.1" value="1"></label>
+      <label>Morph (ms) <output></output><input type="range" id="morph" min="100" max="4000" step="50" value="1100"></label>
+      <label>Spin <output></output><input type="range" id="spin" min="0" max="3" step="0.05" value="0.25"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Colour</legend>
+      <label>Palette <select id="palette"></select></label>
+      <label>Colours used <output></output><input type="range" id="colorCount" min="1" max="5" step="1" value="3"></label>
+    </fieldset>
+
+    <div class="actions">
+      <button type="button" id="randomize">Randomize</button>
+      <button type="button" id="autoplay" aria-pressed="false">Autoplay: off</button>
+      <button type="button" id="copy">Copy code</button>
+    </div>
+
+    <pre id="code" class="code" aria-label="Code for the current settings"></pre>
+  </aside>
+
+  <script src="dist/gestalt-morph.min.js"></script>
+  <script src="demo/playground.js"></script>
+</body>
+</html>
