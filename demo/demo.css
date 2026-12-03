@@ -1,0 +1,277 @@
+:root {
+  --paper: #f2eee6;
+  --ink: #1f1d1a;
+  --muted: #6f6a61;
+  --rule: #d6cfc2;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --pad: clamp(18px, 3.2vw, 44px);
+}
+
+:root[data-theme="dark"] {
+  --paper: #151412;
+  --ink: #ece7dc;
+  --muted: #9a948a;
+  --rule: #36332e;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.6s ease, color 0.6s ease;
+}
+
+body { overflow: hidden; }
+
+#stage {
+  position: fixed;
+  inset: 0;
+}
+
+/* --- type ------------------------------------------------------------ */
+
+.mast {
+  position: fixed;
+  top: var(--pad);
+  left: var(--pad);
+  margin: 0;
+}
+
+.wordmark {
+  margin: 0;
+  font-size: 1.15rem;
+  font-style: italic;
+  letter-spacing: 0.01em;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.caption {
+  position: fixed;
+  left: var(--pad);
+  bottom: calc(var(--pad) + 44px);
+  width: min(34ch, calc(100vw - 2 * var(--pad)));
+  transition: opacity 0.5s ease;
+}
+
+.caption.fading { opacity: 0; }
+
+.index {
+  margin: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.caption h1 {
+  margin: 0 0 10px;
+  font-weight: 400;
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.caption .text {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.cite {
+  margin: 0;
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* --- controls -------------------------------------------------------- */
+
+button, select, input { font: inherit; color: inherit; }
+
+button {
+  background: none;
+  border: 0;
+  padding: 4px 6px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.aside-links {
+  position: fixed;
+  top: calc(var(--pad) - 4px);
+  right: calc(var(--pad) - 6px);
+  display: flex;
+  gap: 6px;
+}
+
+.link {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.link:hover, .link[aria-expanded="true"] { color: var(--ink); }
+
+.transport {
+  position: fixed;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: var(--pad);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.progress {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress li {
+  flex: 1;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.progress li span {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.progress li span i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--ink);
+}
+
+.progress li.done span { background: var(--muted); }
+
+.buttons {
+  display: flex;
+  gap: 2px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+
+.buttons button { min-width: 2.2em; }
+#pause { min-width: 5.5em; }
+
+/* --- panels ---------------------------------------------------------- */
+
+.panel {
+  position: fixed;
+  top: calc(var(--pad) + 30px);
+  right: var(--pad);
+  width: min(340px, calc(100vw - 2 * var(--pad)));
+  padding: 18px 20px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.panel p { margin: 0 0 10px; }
+.panel .small { font-size: 0.85rem; color: var(--muted); margin: 0; }
+.panel a { color: inherit; }
+
+.panel label {
+  display: block;
+  margin: 10px 0 0;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.panel output { float: right; color: var(--ink); }
+
+.panel input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  accent-color: var(--ink);
+}
+
+.panel select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 4px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 0.75em;
+  padding: 0 4px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+
+/* --- small screens: stage on top, caption below ------------------------ */
+
+@media (max-width: 700px) {
+  body { overflow: auto; }
+  #stage { position: relative; height: 62svh; }
+  .caption {
+    position: static;
+    width: auto;
+    padding: 8px var(--pad) 90px;
+  }
+  .transport {
+    position: fixed;
+    background: var(--paper);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12px var(--pad);
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption, html, body { transition: none; }
+}

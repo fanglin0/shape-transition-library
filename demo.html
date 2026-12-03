@@ -1,80 +1,88 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>morph demo</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestalt: seven studies in perceptual identity</title>
+  <meta name="description" content="Shapes that keep changing while the whole they form stays recognisable. An animated walk through seven principles of Gestalt psychology.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="demo/demo.css">
+  <script>
+    // set the theme before first paint
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem('gestalt-theme'); } catch (e) {}
+      var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
 </head>
 <body>
-  <h1>morph demo</h1>
+  <div id="stage" aria-hidden="true"></div>
 
-  <canvas id="demo" width="640" height="360"></canvas>
+  <header class="mast">
+    <p class="wordmark">Gestalt</p>
+    <p class="subtitle">seven studies in perceptual identity</p>
+  </header>
 
-  <section class="panel">
-    <h2>Controls</h2>
+  <nav class="aside-links" aria-label="Page">
+    <button type="button" class="link" id="about-toggle" aria-expanded="false" aria-controls="about">About</button>
+    <button type="button" class="link" id="tune-toggle" aria-expanded="false" aria-controls="tune">Tune</button>
+    <button type="button" class="link" id="theme-toggle" aria-label="Toggle dark mode">Dark</button>
+  </nav>
 
-    <div class="row">
-      <label>From
-        <select id="from"></select>
-      </label>
-      <label>To
-        <select id="to"></select>
-      </label>
+  <main class="caption" aria-live="polite">
+    <p class="index"><span id="scene-num">01</span> / <span id="scene-total">07</span></p>
+    <h1 id="scene-name">Apparent motion</h1>
+    <p id="scene-caption" class="text"></p>
+    <p id="scene-cite" class="cite"></p>
+  </main>
+
+  <footer class="transport">
+    <ol class="progress" id="progress" aria-label="Scenes"></ol>
+    <div class="buttons">
+      <button type="button" id="prev" aria-label="Previous scene">&larr;</button>
+      <button type="button" id="pause" aria-label="Pause">Pause</button>
+      <button type="button" id="next" aria-label="Next scene">&rarr;</button>
     </div>
+  </footer>
 
-    <div class="row">
-      <label>Color
-        <input type="color" id="color">
-      </label>
-      <label>Target color
-        <input type="color" id="targetColor">
-      </label>
-    </div>
-
-    <div class="row">
-      <label>Size min
-        <input type="number" id="sizeMin" min="1" max="300" step="1">
-      </label>
-      <label>Size max
-        <input type="number" id="sizeMax" min="1" max="300" step="1">
-      </label>
-    </div>
-
-    <div class="row">
-      <label>Speed min
-        <input type="number" id="speedMin" min="0" max="50" step="0.1">
-      </label>
-      <label>Speed max
-        <input type="number" id="speedMax" min="0" max="50" step="0.1">
-      </label>
-    </div>
-
-    <div class="row">
-      <label>Duration min
-        <input type="number" id="durationMin" min="50" max="10000" step="50">
-      </label>
-      <label>Duration max
-        <input type="number" id="durationMax" min="50" max="10000" step="50">
-      </label>
-    </div>
-
-    <div class="row">
-      <label>Count
-        <input type="number" id="count" min="1" max="50" step="1">
-      </label>
-      <label class="check">
-        <input type="checkbox" id="randomMovement"> Random movement
-      </label>
-    </div>
-
-    <div class="row actions">
-      <button id="multiply" type="button">Multiply ×2</button>
-      <button id="randomize" type="button">Randomize</button>
-      <button id="autoRandomize" type="button">Auto-randomize: OFF</button>
-    </div>
+  <section class="panel" id="about" hidden>
+    <h2>About</h2>
+    <p>
+      Gestalt psychology starts from one observation: we see wholes before parts.
+      Koffka's version: <em>the whole is something else than the sum of its parts.</em>
+    </p>
+    <p>
+      Each study takes one of the principles that sort what we see into objects.
+      In every study the small shapes keep changing their form, colour, speed and number.
+      What you perceive mostly does not change. When the whole does change, you can usually still
+      tell that it is made of the same parts.
+    </p>
+    <p class="small">
+      Built with <a href="README.md">gestalt-morph</a>, a small dependency-free library.
+      Keys: <kbd>&larr;</kbd> <kbd>&rarr;</kbd> scenes, <kbd>space</kbd> pause, <kbd>t</kbd> theme.
+      There is also a <a href="playground.html">playground</a>.
+    </p>
   </section>
 
-  <script src="src/morph.js"></script>
-  <script src="script.js"></script>
+  <section class="panel" id="tune" hidden>
+    <h2>Tune</h2>
+    <label>Mode
+      <select id="mode">
+        <option value="gestalt">Seven studies</option>
+        <option value="drift">Free drift</option>
+      </select>
+    </label>
+    <label>Tempo <output id="tempo-out">1.0&times;</output>
+      <input type="range" id="tempo" min="0.4" max="2" step="0.1" value="1">
+    </label>
+    <label>Density <output id="density-out">1.0&times;</output>
+      <input type="range" id="density" min="0.4" max="1.6" step="0.1" value="1">
+    </label>
+  </section>
+
+  <script src="dist/gestalt-morph.min.js"></script>
+  <script src="demo/demo.js"></script>
 </body>
 </html>
