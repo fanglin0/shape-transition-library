@@ -1,14 +1,53 @@
 {
-  "name": "canvas-morph",
-  "version": "1.0.0",
-  "description": "lightweight shape-transition animations (circle, square, triangle) in the browser",
-  "main": "src/morph.js",
+  "name": "gestalt-morph",
+  "version": "2.0.0",
+  "description": "Dependency-free canvas animation of shapes that morph, regroup and recolour while the whole they form stays recognisable. Built around Gestalt principles of perception.",
+  "type": "module",
+  "main": "./dist/gestalt-morph.cjs",
+  "module": "./dist/gestalt-morph.mjs",
+  "browser": "./dist/gestalt-morph.min.js",
+  "unpkg": "./dist/gestalt-morph.min.js",
+  "jsdelivr": "./dist/gestalt-morph.min.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./dist/gestalt-morph.mjs",
+      "require": "./dist/gestalt-morph.cjs"
+    },
+    "./element": {
+      "types": "./types/element.d.ts",
+      "import": "./dist/element.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "types"
+  ],
+  "sideEffects": [
+    "./src/element.js",
+    "./dist/element.mjs",
+    "./dist/gestalt-morph.min.js"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  },
   "license": "ISC",
   "keywords": [
     "canvas",
     "morph",
     "animation",
     "shapes",
-    "transition"
+    "gestalt",
+    "perception",
+    "psychology",
+    "generative"
   ]
 }
