@@ -2,6 +2,7 @@
 import { createMorph as createEngine, defaults } from './engine.js';
 import { attachSequencer } from './sequencer.js';
 import { drift } from './sequences/drift.js';
+import { gestalt } from './sequences/gestalt.js';
 
 export { defaults };
 export { registerShape, shapeNames } from './shapes.js';
@@ -9,8 +10,8 @@ export { registerFormation, formationNames } from './formations.js';
 export { palettes } from './color.js';
 export const version = '2.0.0';
 
-/** Named sequence factories: sequences.drift(opts) */
-export const sequences = { drift };
+/** Named sequence factories: sequences.gestalt(opts), sequences.drift(opts) */
+export const sequences = { gestalt, drift };
 
 /** Add a named sequence factory, usable as `sequence: 'name'`. */
 export function registerSequence(name, factory) {

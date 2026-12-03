@@ -221,7 +221,10 @@ registerFormation('fate', (ctx, o) => {
   const L = layout(ctx, o);
   const margin = 0.1 * L.min;
   const fraction = o.fraction != null ? o.fraction : 0.3;
-  const amp = (o.amplitude != null ? o.amplitude : 0.12) * L.min * (ctx.reducedMotion ? 0.4 : 1);
+  const ampOf = (opt) => (opt.amplitude != null ? opt.amplitude : 0.12) * L.min * (ctx.reducedMotion ? 0.4 : 1);
+  let ampTarget = ampOf(o);
+  let amp = ampTarget;
+  let lastT = 0;
   const period = o.period || 7;
   const homes = [];
   for (let i = 0; i < ctx.count; i++) {
@@ -242,6 +245,8 @@ registerFormation('fate', (ctx, o) => {
   const noise = 0.02 * L.min;
   const w = TAU / period;
   const animate = (t) => {
+    amp += (ampTarget - amp) * (1 - Math.exp(-Math.max(0, t - lastT) / 0.9));
+    lastT = t;
     const fx = Math.sin(t * w) * amp;
     const fy = Math.sin(t * w * 1.7 + 1) * amp * 0.6;
     for (let i = 0; i < homes.length; i++) {
@@ -256,7 +261,9 @@ registerFormation('fate', (ctx, o) => {
     }
   };
   animate(0);
-  return { targets, spacing: Math.sqrt((ctx.width * ctx.height) / Math.max(1, ctx.count)), animate };
+  // amplitude can change in place; the shared motion eases in or out
+  const update = (opt) => { ampTarget = ampOf(opt); };
+  return { targets, spacing: Math.sqrt((ctx.width * ctx.height) / Math.max(1, ctx.count)), animate, update };
 });
 
 // --- apparent motion (phi phenomenon) --------------------------------------------------

@@ -16,6 +16,7 @@ export const defaults = {
   count: 40,
   glyphs: ['circle', 'square', 'triangle'],
   size: [14, 34], // px: number, [min, max], or 'auto' (fit formation spacing)
+  autoSize: 0.75, // with size: 'auto', glyph size as a fraction of spacing
   speed: 1, // motion multiplier
   morph: [700, 1400], // ms for one glyph-to-glyph morph
   hold: [600, 2400], // ms a glyph rests before morphing again
@@ -86,6 +87,7 @@ export function createMorph(target, options = {}) {
   let glyphList = [];
   let sizeRange = null; // null => auto
   let formation = { targets: null, spacing: 30 };
+  let formationFn = null;
   let formationTime = 0;
   let motion = 1; // reduced-motion multiplier
   let reduced = false;
@@ -187,8 +189,10 @@ export function createMorph(target, options = {}) {
   function buildFormation() {
     const alive = live();
     const { fn, opts: fopts } = resolveFormation(opts.formation);
+    formationFn = fn;
     formation = fn({ count: alive.length, width, height, rng, reducedMotion: reduced }, fopts) || {};
     if (!formation.spacing) formation.spacing = 30;
+    formation.color = typeof fopts.color === 'number' ? fopts.color : null;
     formationTime = 0;
     const targets = formation.targets;
     if (!targets) {
@@ -252,13 +256,14 @@ export function createMorph(target, options = {}) {
 
   function colorTargetFor(p, tgt) {
     if (tgt && tgt.color != null) return palette[tgt.color % palette.length];
+    if (formation.color != null && !p.dying) return palette[formation.color % palette.length];
     return palette[paletteIndex(p.colorIndex)];
   }
 
   function sizeTargetFor(p) {
     if (p.dying) return 0;
     let s;
-    if (!sizeRange) s = formation.spacing * (0.62 + 0.26 * p.r2);
+    if (!sizeRange) s = formation.spacing * opts.autoSize * (0.83 + 0.34 * p.r2);
     else s = sizeRange[0] + (sizeRange[1] - sizeRange[0]) * p.r2;
     return s * (1 + 0.05 * Math.sin(clock * 0.0011 * (0.6 + p.r3) + p.ph));
   }
@@ -321,7 +326,17 @@ export function createMorph(target, options = {}) {
 
     const popChanged = changed('count') || changed('density');
     if (!initial && popChanged) setPopulation(opts.count * opts.density);
-    if (!initial && (popChanged || changed('formation'))) buildFormation();
+    if (!initial && (popChanged || changed('formation'))) {
+      // Same formation type with an update() hook: adjust in place, so
+      // particles keep their spots (e.g. common-fate motion fading out).
+      const next = resolveFormation(opts.formation);
+      if (!popChanged && next.fn === formationFn && formation.update) {
+        formation.update(next.opts);
+        formation.color = typeof next.opts.color === 'number' ? next.opts.color : null;
+      } else {
+        buildFormation();
+      }
+    }
   }
 
   function setFigure(spec) {

@@ -53,3 +53,17 @@ test('autoplay drift keeps changing on its own', () => {
   assert.equal(typeof sequences.drift, 'function');
   m.destroy();
 });
+
+test('the gestalt sequence plays through every scene and loops', () => {
+  const m = createMorph(canvas(), { ...base, sequence: 'gestalt' });
+  m.pause();
+  const names = [];
+  m.on('scene', (s) => names.push(s.name));
+  const total = m.scene.total;
+  assert.equal(total, 7);
+  for (let i = 0; i < 112000 / 32; i++) m.tick(32);
+  assert.equal(names.length, 7, names.join(','));
+  assert.equal(names[names.length - 1], 'Apparent motion');
+  for (const p of m.particles) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.size));
+  m.destroy();
+});
