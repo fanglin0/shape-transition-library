@@ -30,6 +30,7 @@ export const defaults = {
   lineWidth: 1.5,
   jitter: 2, // px of idle wobble around formation targets
   background: null, // CSS colour painted every frame; null = transparent
+  inset: 0, // keep formations clear of overlaid text: px, {top,right,bottom,left}, or (w, h) => either
   transition: 1200, // ms: how quickly size, colour and speed changes settle
   density: 1, // global multiplier on count (sequences leave it alone)
   tempo: 1, // global multiplier on all motion and morph timing
@@ -82,6 +83,18 @@ export function createMorph(target, options = {}) {
   }
 
   let width = 0, height = 0, dpr = 1;
+  const area = { x: 0, y: 0, w: 1, h: 1 }; // where formations and figures live (canvas minus inset)
+
+  function computeArea() {
+    let i = typeof opts.inset === 'function' ? opts.inset(width, height) : opts.inset;
+    if (typeof i === 'number') i = { top: i, right: i, bottom: i, left: i };
+    i = i || {};
+    const t = i.top || 0, r = i.right || 0, b = i.bottom || 0, l = i.left || 0;
+    area.x = l;
+    area.y = t;
+    area.w = Math.max(40, width - l - r);
+    area.h = Math.max(40, height - t - b);
+  }
   let clock = 0; // ms of animation time (scaled by tempo)
   let palette = [];
   let glyphList = [];
@@ -107,12 +120,13 @@ export function createMorph(target, options = {}) {
   function makeParticle(parent) {
     const p = {
       id: nextId++,
-      x: parent ? parent.x + rng.range(-2, 2) : rng.range(0.1, 0.9) * width,
-      y: parent ? parent.y + rng.range(-2, 2) : rng.range(0.1, 0.9) * height,
+      x: parent ? parent.x + rng.range(-2, 2) : area.x + rng.range(0.1, 0.9) * area.w,
+      y: parent ? parent.y + rng.range(-2, 2) : area.y + rng.range(0.1, 0.9) * area.h,
       vx: parent ? parent.vx + rng.range(-30, 30) : 0,
       vy: parent ? parent.vy + rng.range(-30, 30) : 0,
       dir: rng.range(0, TAU),
-      colorIndex: parent ? parent.colorIndex : rng.int(1e6),
+      // a child starts in its parent's colour, then eases into its own
+      colorIndex: rng.int(1e6),
       r1: rng(), r2: rng(), r3: rng(), ph: rng.range(0, TAU),
       size: parent ? 0 : 0,
       alpha: parent ? parent.alpha : 0,
@@ -145,7 +159,7 @@ export function createMorph(target, options = {}) {
     return particles.filter((p) => !p.dying);
   }
 
-  function setPopulation(n) {
+  function setPopulation(n, fresh) {
     n = clamp(Math.round(n), 0, opts.maxCount);
     let alive = live();
     // revive merging particles first: undoing a merge reads as hesitation
@@ -154,7 +168,7 @@ export function createMorph(target, options = {}) {
       if (p.dying) { p.dying = false; p.mergeInto = null; alive.push(p); }
     }
     while (alive.length < n) {
-      const parent = alive.length ? alive[rng.int(alive.length)] : null;
+      const parent = !fresh && alive.length ? alive[rng.int(alive.length)] : null;
       const child = makeParticle(parent);
       particles.push(child);
       alive.push(child);
@@ -190,7 +204,8 @@ export function createMorph(target, options = {}) {
     const alive = live();
     const { fn, opts: fopts } = resolveFormation(opts.formation);
     formationFn = fn;
-    formation = fn({ count: alive.length, width, height, rng, reducedMotion: reduced }, fopts) || {};
+    computeArea();
+    formation = fn({ count: alive.length, width: area.w, height: area.h, rng, reducedMotion: reduced }, fopts) || {};
     if (!formation.spacing) formation.spacing = 30;
     formation.color = typeof fopts.color === 'number' ? fopts.color : null;
     formationTime = 0;
@@ -218,7 +233,7 @@ export function createMorph(target, options = {}) {
       for (let i = 0; i < n; i++) {
         for (let j = 0; j < m; j++) {
           const k = i * m + j;
-          pairs[k] = (alive[i].x - targets[j].x) ** 2 + (alive[i].y - targets[j].y) ** 2;
+          pairs[k] = (alive[i].x - area.x - targets[j].x) ** 2 + (alive[i].y - area.y - targets[j].y) ** 2;
           idx[k] = k;
         }
       }
@@ -237,7 +252,7 @@ export function createMorph(target, options = {}) {
         let best = -1, bd = Infinity;
         for (let i = 0; i < n; i++) {
           if (alive[i].target !== -1) continue;
-          const d = (alive[i].x - targets[j].x) ** 2 + (alive[i].y - targets[j].y) ** 2;
+          const d = (alive[i].x - area.x - targets[j].x) ** 2 + (alive[i].y - area.y - targets[j].y) ** 2;
           if (d < bd) { bd = d; best = i; }
         }
         if (best >= 0) alive[best].target = j;
@@ -323,9 +338,11 @@ export function createMorph(target, options = {}) {
     }
 
     if (changed('figure')) setFigure(opts.figure);
+    else if (changed('palette') && figure.spec && opts.figure) setFigure(opts.figure);
 
     const popChanged = changed('count') || changed('density');
     if (!initial && popChanged) setPopulation(opts.count * opts.density);
+    if (!initial && changed('inset') && !popChanged && !changed('formation')) buildFormation();
     if (!initial && (popChanged || changed('formation'))) {
       // Same formation type with an update() hook: adjust in place, so
       // particles keep their spots (e.g. common-fate motion fading out).
@@ -392,8 +409,8 @@ export function createMorph(target, options = {}) {
         p.vy += ((q.y - p.y) * 40 - p.vy * 12) * dts;
       } else if (tgt) {
         const j = opts.jitter * motion;
-        const tx = tgt.x + Math.sin(clock * 0.0009 * (0.5 + p.r1) + p.ph) * j;
-        const ty = tgt.y + Math.cos(clock * 0.0007 * (0.5 + p.r3) + p.ph) * j;
+        const tx = area.x + tgt.x + Math.sin(clock * 0.0009 * (0.5 + p.r1) + p.ph) * j;
+        const ty = area.y + tgt.y + Math.cos(clock * 0.0007 * (0.5 + p.r3) + p.ph) * j;
         p.vx += (k * (tx - p.x) - damp * p.vx) * dts;
         p.vy += (k * (ty - p.y) - damp * p.vy) * dts;
       } else {
@@ -408,10 +425,10 @@ export function createMorph(target, options = {}) {
 
       if (!tgt && !p.dying) {
         const r = p.size / 2;
-        if (p.x < r && p.vx < 0) { p.vx = -p.vx; p.dir = Math.PI - p.dir; }
-        if (p.x > width - r && p.vx > 0) { p.vx = -p.vx; p.dir = Math.PI - p.dir; }
-        if (p.y < r && p.vy < 0) { p.vy = -p.vy; p.dir = -p.dir; }
-        if (p.y > height - r && p.vy > 0) { p.vy = -p.vy; p.dir = -p.dir; }
+        if (p.x < area.x + r && p.vx < 0) { p.vx = -p.vx; p.dir = Math.PI - p.dir; }
+        if (p.x > area.x + area.w - r && p.vx > 0) { p.vx = -p.vx; p.dir = Math.PI - p.dir; }
+        if (p.y < area.y + r && p.vy < 0) { p.vy = -p.vy; p.dir = -p.dir; }
+        if (p.y > area.y + area.h - r && p.vy > 0) { p.vy = -p.vy; p.dir = -p.dir; }
       }
 
       // --- glyph morph
@@ -458,8 +475,8 @@ export function createMorph(target, options = {}) {
 
     if (figure.pts && figure.alpha > 0.003) {
       const s = figure.spec || {};
-      const m = Math.min(width, height);
-      const pts = place(figure.pts, width * (0.5 + (s.x || 0)), height * (0.5 + (s.y || 0)), m * (s.scale != null ? s.scale : 0.38));
+      const m = Math.min(area.w, area.h);
+      const pts = place(figure.pts, area.x + area.w * (0.5 + (s.x || 0)), area.y + area.h * (0.5 + (s.y || 0)), m * (s.scale != null ? s.scale : 0.38));
       ctx.beginPath();
       ctx.moveTo(pts[0], pts[1]);
       for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
@@ -507,6 +524,7 @@ export function createMorph(target, options = {}) {
       width = w; height = h; dpr = ratio;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      computeArea();
       if (changed && particles.length) buildFormation();
       events.emit('resize', { width, height });
       if (paused || !visible) draw();
@@ -555,7 +573,7 @@ export function createMorph(target, options = {}) {
   }
 
   resize();
-  setPopulation(opts.count * opts.density);
+  setPopulation(opts.count * opts.density, true);
   buildFormation();
 
   if (typeof ResizeObserver === 'function') {
@@ -600,7 +618,7 @@ export function createMorph(target, options = {}) {
     get count() { return live().length; },
     /** Read-only snapshot of live particles: { id, x, y, size, glyph, alpha }. */
     get particles() {
-      return live().map((p) => ({ id: p.id, x: p.x, y: p.y, size: p.size, glyph: p.gName, alpha: p.alpha }));
+      return live().map((p) => ({ id: p.id, x: p.x, y: p.y, size: p.size, glyph: p.gName, alpha: p.alpha, color: oklchToCss(p.color) }));
     },
     get paused() { return paused; },
     get reducedMotion() { return reduced; },

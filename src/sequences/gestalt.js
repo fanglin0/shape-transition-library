@@ -107,14 +107,14 @@ export function gestalt(options = {}) {
         count: 54,
         glyphs: 'circle',
         size: 'auto',
-        autoSize: 0.5,
+        autoSize: 0.7,
         colorCount: 1,
-        formation: { type: 'outline', shape: 'triangle', gaps: 3, gapSize: 0.16, scale: 0.36 }
+        formation: { type: 'outline', shape: 'triangle', gaps: 3, gapSize: 0.16, scale: 0.32 }
       },
       keys: [
         { at: T(5000), set: { glyphs: 'star', spin: 0.5 } },
         { at: T(9000), set: { glyphs: ['polygon:6', 'lens'], colorCount: 3, spin: 0.25 } },
-        { at: T(12000), set: { count: 36, formation: { type: 'outline', shape: 'triangle', gaps: 3, gapSize: 0.24, scale: 0.36 } } }
+        { at: T(12000), set: { count: 36, formation: { type: 'outline', shape: 'triangle', gaps: 3, gapSize: 0.24, scale: 0.32 } } }
       ]
     },
     {
@@ -128,12 +128,12 @@ export function gestalt(options = {}) {
         size: 'auto',
         autoSize: 0.72,
         colorCount: 1,
-        formation: { type: 'fill', shape: 'heart', scale: 0.4 }
+        formation: { type: 'fill', shape: 'heart', scale: 0.32 }
       },
       keys: [
         { at: T(4000), set: { glyphs: ['circle', 'square'], colorCount: 3 } },
         { at: T(7500), set: { count: 240 } },
-        { at: T(11000), set: { formation: { type: 'fill', shape: 'face', scale: 0.4 }, glyphs: 'triangle' } },
+        { at: T(11000), set: { formation: { type: 'fill', shape: 'face', scale: 0.34 }, glyphs: 'triangle' } },
         { at: T(14500), set: { count: 150 } }
       ]
     },
@@ -151,12 +151,12 @@ export function gestalt(options = {}) {
         jitter: 0.5,
         opacity: 0.18,
         colorCount: 1,
-        formation: { type: 'fill', shape: 'vase', invert: true, scale: 0.42, color: 1 },
-        figure: { shape: 'vase', color: 0, alpha: 0.92, scale: 0.42 }
+        formation: { type: 'fill', shape: 'vase', invert: true, scale: 0.37, color: 1 },
+        figure: { shape: 'vase', color: 0, alpha: 0.92, scale: 0.37 }
       },
       keys: [
-        { at: T(6000), set: { opacity: 1, figure: { shape: 'vase', color: 0, alpha: 0.06, scale: 0.42 } } },
-        { at: T(11500), set: { opacity: 0.18, figure: { shape: 'vase', color: 0, alpha: 0.92, scale: 0.42 } } }
+        { at: T(6000), set: { opacity: 1, figure: { shape: 'vase', color: 0, alpha: 0.06, scale: 0.37 } } },
+        { at: T(11500), set: { opacity: 0.18, figure: { shape: 'vase', color: 0, alpha: 0.92, scale: 0.37 } } }
       ]
     }
   ];

@@ -801,6 +801,8 @@ var defaults = {
   // px of idle wobble around formation targets
   background: null,
   // CSS colour painted every frame; null = transparent
+  inset: 0,
+  // keep formations clear of overlaid text: px, {top,right,bottom,left}, or (w, h) => either
   transition: 1200,
   // ms: how quickly size, colour and speed changes settle
   density: 1,
@@ -848,6 +850,17 @@ function createMorph(target, options = {}) {
     }
   }
   let width = 0, height = 0, dpr = 1;
+  const area = { x: 0, y: 0, w: 1, h: 1 };
+  function computeArea() {
+    let i = typeof opts.inset === "function" ? opts.inset(width, height) : opts.inset;
+    if (typeof i === "number") i = { top: i, right: i, bottom: i, left: i };
+    i = i || {};
+    const t = i.top || 0, r = i.right || 0, b = i.bottom || 0, l = i.left || 0;
+    area.x = l;
+    area.y = t;
+    area.w = Math.max(40, width - l - r);
+    area.h = Math.max(40, height - t - b);
+  }
   let clock = 0;
   let palette = [];
   let glyphList = [];
@@ -875,12 +888,13 @@ function createMorph(target, options = {}) {
   function makeParticle(parent) {
     const p = {
       id: nextId++,
-      x: parent ? parent.x + rng.range(-2, 2) : rng.range(0.1, 0.9) * width,
-      y: parent ? parent.y + rng.range(-2, 2) : rng.range(0.1, 0.9) * height,
+      x: parent ? parent.x + rng.range(-2, 2) : area.x + rng.range(0.1, 0.9) * area.w,
+      y: parent ? parent.y + rng.range(-2, 2) : area.y + rng.range(0.1, 0.9) * area.h,
       vx: parent ? parent.vx + rng.range(-30, 30) : 0,
       vy: parent ? parent.vy + rng.range(-30, 30) : 0,
       dir: rng.range(0, TAU),
-      colorIndex: parent ? parent.colorIndex : rng.int(1e6),
+      // a child starts in its parent's colour, then eases into its own
+      colorIndex: rng.int(1e6),
       r1: rng(),
       r2: rng(),
       r3: rng(),
@@ -919,7 +933,7 @@ function createMorph(target, options = {}) {
   function live() {
     return particles.filter((p) => !p.dying);
   }
-  function setPopulation(n) {
+  function setPopulation(n, fresh) {
     n = clamp(Math.round(n), 0, opts.maxCount);
     let alive = live();
     for (const p of particles) {
@@ -931,7 +945,7 @@ function createMorph(target, options = {}) {
       }
     }
     while (alive.length < n) {
-      const parent = alive.length ? alive[rng.int(alive.length)] : null;
+      const parent = !fresh && alive.length ? alive[rng.int(alive.length)] : null;
       const child = makeParticle(parent);
       particles.push(child);
       alive.push(child);
@@ -965,7 +979,8 @@ function createMorph(target, options = {}) {
     const alive = live();
     const { fn, opts: fopts } = resolveFormation(opts.formation);
     formationFn = fn;
-    formation = fn({ count: alive.length, width, height, rng, reducedMotion: reduced }, fopts) || {};
+    computeArea();
+    formation = fn({ count: alive.length, width: area.w, height: area.h, rng, reducedMotion: reduced }, fopts) || {};
     if (!formation.spacing) formation.spacing = 30;
     formation.color = typeof fopts.color === "number" ? fopts.color : null;
     formationTime = 0;
@@ -990,7 +1005,7 @@ function createMorph(target, options = {}) {
       for (let i = 0; i < n; i++) {
         for (let j = 0; j < m; j++) {
           const k = i * m + j;
-          pairs[k] = (alive[i].x - targets[j].x) ** 2 + (alive[i].y - targets[j].y) ** 2;
+          pairs[k] = (alive[i].x - area.x - targets[j].x) ** 2 + (alive[i].y - area.y - targets[j].y) ** 2;
           idx[k] = k;
         }
       }
@@ -1009,7 +1024,7 @@ function createMorph(target, options = {}) {
         let best = -1, bd = Infinity;
         for (let i = 0; i < n; i++) {
           if (alive[i].target !== -1) continue;
-          const d = (alive[i].x - targets[j].x) ** 2 + (alive[i].y - targets[j].y) ** 2;
+          const d = (alive[i].x - area.x - targets[j].x) ** 2 + (alive[i].y - area.y - targets[j].y) ** 2;
           if (d < bd) {
             bd = d;
             best = i;
@@ -1083,8 +1098,10 @@ function createMorph(target, options = {}) {
       }
     }
     if (changed("figure")) setFigure(opts.figure);
+    else if (changed("palette") && figure.spec && opts.figure) setFigure(opts.figure);
     const popChanged = changed("count") || changed("density");
     if (!initial && popChanged) setPopulation(opts.count * opts.density);
+    if (!initial && changed("inset") && !popChanged && !changed("formation")) buildFormation();
     if (!initial && (popChanged || changed("formation"))) {
       const next2 = resolveFormation(opts.formation);
       if (!popChanged && next2.fn === formationFn && formation.update) {
@@ -1140,8 +1157,8 @@ function createMorph(target, options = {}) {
         p.vy += ((q.y - p.y) * 40 - p.vy * 12) * dts;
       } else if (tgt) {
         const j = opts.jitter * motion;
-        const tx = tgt.x + Math.sin(clock * 9e-4 * (0.5 + p.r1) + p.ph) * j;
-        const ty = tgt.y + Math.cos(clock * 7e-4 * (0.5 + p.r3) + p.ph) * j;
+        const tx = area.x + tgt.x + Math.sin(clock * 9e-4 * (0.5 + p.r1) + p.ph) * j;
+        const ty = area.y + tgt.y + Math.cos(clock * 7e-4 * (0.5 + p.r3) + p.ph) * j;
         p.vx += (k * (tx - p.x) - damp * p.vx) * dts;
         p.vy += (k * (ty - p.y) - damp * p.vy) * dts;
       } else {
@@ -1155,19 +1172,19 @@ function createMorph(target, options = {}) {
       p.y += p.vy * dts;
       if (!tgt && !p.dying) {
         const r = p.size / 2;
-        if (p.x < r && p.vx < 0) {
+        if (p.x < area.x + r && p.vx < 0) {
           p.vx = -p.vx;
           p.dir = Math.PI - p.dir;
         }
-        if (p.x > width - r && p.vx > 0) {
+        if (p.x > area.x + area.w - r && p.vx > 0) {
           p.vx = -p.vx;
           p.dir = Math.PI - p.dir;
         }
-        if (p.y < r && p.vy < 0) {
+        if (p.y < area.y + r && p.vy < 0) {
           p.vy = -p.vy;
           p.dir = -p.dir;
         }
-        if (p.y > height - r && p.vy > 0) {
+        if (p.y > area.y + area.h - r && p.vy > 0) {
           p.vy = -p.vy;
           p.dir = -p.dir;
         }
@@ -1212,8 +1229,8 @@ function createMorph(target, options = {}) {
     }
     if (figure.pts && figure.alpha > 3e-3) {
       const s = figure.spec || {};
-      const m = Math.min(width, height);
-      const pts = place(figure.pts, width * (0.5 + (s.x || 0)), height * (0.5 + (s.y || 0)), m * (s.scale != null ? s.scale : 0.38));
+      const m = Math.min(area.w, area.h);
+      const pts = place(figure.pts, area.x + area.w * (0.5 + (s.x || 0)), area.y + area.h * (0.5 + (s.y || 0)), m * (s.scale != null ? s.scale : 0.38));
       ctx.beginPath();
       ctx.moveTo(pts[0], pts[1]);
       for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
@@ -1262,6 +1279,7 @@ function createMorph(target, options = {}) {
       dpr = ratio;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      computeArea();
       if (changed && particles.length) buildFormation();
       events.emit("resize", { width, height });
       if (paused || !visible) draw();
@@ -1305,7 +1323,7 @@ function createMorph(target, options = {}) {
     setReduced(opts.reducedMotion === true);
   }
   resize();
-  setPopulation(opts.count * opts.density);
+  setPopulation(opts.count * opts.density, true);
   buildFormation();
   if (typeof ResizeObserver === "function") {
     const ro = new ResizeObserver(() => resize());
@@ -1351,7 +1369,7 @@ function createMorph(target, options = {}) {
     },
     /** Read-only snapshot of live particles: { id, x, y, size, glyph, alpha }. */
     get particles() {
-      return live().map((p) => ({ id: p.id, x: p.x, y: p.y, size: p.size, glyph: p.gName, alpha: p.alpha }));
+      return live().map((p) => ({ id: p.id, x: p.x, y: p.y, size: p.size, glyph: p.gName, alpha: p.alpha, color: oklchToCss(p.color) }));
     },
     get paused() {
       return paused;
@@ -1659,14 +1677,14 @@ function gestalt(options = {}) {
         count: 54,
         glyphs: "circle",
         size: "auto",
-        autoSize: 0.5,
+        autoSize: 0.7,
         colorCount: 1,
-        formation: { type: "outline", shape: "triangle", gaps: 3, gapSize: 0.16, scale: 0.36 }
+        formation: { type: "outline", shape: "triangle", gaps: 3, gapSize: 0.16, scale: 0.32 }
       },
       keys: [
         { at: T(5e3), set: { glyphs: "star", spin: 0.5 } },
         { at: T(9e3), set: { glyphs: ["polygon:6", "lens"], colorCount: 3, spin: 0.25 } },
-        { at: T(12e3), set: { count: 36, formation: { type: "outline", shape: "triangle", gaps: 3, gapSize: 0.24, scale: 0.36 } } }
+        { at: T(12e3), set: { count: 36, formation: { type: "outline", shape: "triangle", gaps: 3, gapSize: 0.24, scale: 0.32 } } }
       ]
     },
     {
@@ -1680,12 +1698,12 @@ function gestalt(options = {}) {
         size: "auto",
         autoSize: 0.72,
         colorCount: 1,
-        formation: { type: "fill", shape: "heart", scale: 0.4 }
+        formation: { type: "fill", shape: "heart", scale: 0.32 }
       },
       keys: [
         { at: T(4e3), set: { glyphs: ["circle", "square"], colorCount: 3 } },
         { at: T(7500), set: { count: 240 } },
-        { at: T(11e3), set: { formation: { type: "fill", shape: "face", scale: 0.4 }, glyphs: "triangle" } },
+        { at: T(11e3), set: { formation: { type: "fill", shape: "face", scale: 0.34 }, glyphs: "triangle" } },
         { at: T(14500), set: { count: 150 } }
       ]
     },
@@ -1703,12 +1721,12 @@ function gestalt(options = {}) {
         jitter: 0.5,
         opacity: 0.18,
         colorCount: 1,
-        formation: { type: "fill", shape: "vase", invert: true, scale: 0.42, color: 1 },
-        figure: { shape: "vase", color: 0, alpha: 0.92, scale: 0.42 }
+        formation: { type: "fill", shape: "vase", invert: true, scale: 0.37, color: 1 },
+        figure: { shape: "vase", color: 0, alpha: 0.92, scale: 0.37 }
       },
       keys: [
-        { at: T(6e3), set: { opacity: 1, figure: { shape: "vase", color: 0, alpha: 0.06, scale: 0.42 } } },
-        { at: T(11500), set: { opacity: 0.18, figure: { shape: "vase", color: 0, alpha: 0.92, scale: 0.42 } } }
+        { at: T(6e3), set: { opacity: 1, figure: { shape: "vase", color: 0, alpha: 0.06, scale: 0.37 } } },
+        { at: T(11500), set: { opacity: 0.18, figure: { shape: "vase", color: 0, alpha: 0.92, scale: 0.37 } } }
       ]
     }
   ];

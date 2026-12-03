@@ -81,3 +81,17 @@ test('same seed gives the same animation', () => {
   assert.equal(snap('a'), snap('a'));
   assert.notEqual(snap('a'), snap('b'));
 });
+
+test('inset moves formations into the safe area', () => {
+  const c = fakeCanvas(1000, 500);
+  const m = createMorph(c, { seed: 4, count: 24, formation: 'ring', inset: { left: 400 }, pauseWhenHidden: false, reducedMotion: false, jitter: 0 });
+  m.pause();
+  run(m, 6000);
+  const cx = m.particles.reduce((a, p) => a + p.x, 0) / 24;
+  assert.ok(Math.abs(cx - 700) < 3, 'centre x ' + cx);
+  m.set({ inset: 0 });
+  run(m, 6000);
+  const cx2 = m.particles.reduce((a, p) => a + p.x, 0) / 24;
+  assert.ok(Math.abs(cx2 - 500) < 3, 'centre x ' + cx2);
+  m.destroy();
+});
